@@ -39,8 +39,27 @@ export interface Join {
   /** Share of the other column's distinct values found in this one. */
   contains: number;
   shared: number;
+  /** The higher of `contained` and `contains`. */
+  containment: number;
+  /** Containment blended with how well the matched rows agree. */
   score: number;
+  /** What the rows matched by this join say; missing in results from before the check. */
+  rows?: RowCheck;
 }
+
+/** Whether rows matched by a join also agree on another pair of columns, beyond chance. */
+export interface RowCheck {
+  verdict: Verdict;
+  /** Agreement beyond chance (Cohen's kappa) of the best pair, when one could be compared. */
+  kappa?: number;
+  /** Matched values the best pair was compared on. */
+  support: number;
+  /** The best-agreeing pair: a column beside this one, and one beside the other. */
+  here?: string;
+  there?: string;
+}
+
+export type Verdict = 'agrees' | 'weak' | 'chance' | 'untested';
 
 export interface Data {
   analyzedAt: Date;
@@ -98,4 +117,11 @@ export interface JoinRow {
   containment_a_in_b: number;
   containment_b_in_a: number;
   score: number;
+  // Added by the matched-row check; absent in older results.
+  containment?: number;
+  verdict?: Verdict | null;
+  kappa?: number | null;
+  support?: number;
+  evidence_a?: string | null;
+  evidence_b?: string | null;
 }

@@ -23,6 +23,7 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 
+from agreement import check_joins
 from columns import csv_files, profile_columns
 from datasets import write_datasets
 from joins import find_joins
@@ -61,14 +62,28 @@ def new_table(*columns) -> Table:
     return table
 
 
+VERDICT_STYLES = {"agrees": "green", "weak": "yellow", "chance": "red", "untested": "dim"}
+
+
+def rows_check(verdict, kappa, evidence_here, evidence_there) -> str:
+    """What the matched rows say about a join: its verdict, kappa and the columns that agreed best."""
+    if not isinstance(verdict, str):
+        return "[dim]—[/dim]"
+    text = f"[{VERDICT_STYLES[verdict]}]{verdict}[/{VERDICT_STYLES[verdict]}]"
+    if isinstance(evidence_here, str):
+        text += f" κ {kappa:.2f}\n[dim]{evidence_here} = {evidence_there}[/dim]"
+    return text
+
+
 def print_joins(joins) -> None:
-    table = new_table("Score", "Column", "Joins with", "Shared")
+    table = new_table("Score", "Column", "Joins with", "Shared", "Rows")
     for row in joins.itertuples():
         table.add_row(
             f"[green]{row.score:.3f}[/green]",
             f"[bold]{row.column_a}[/bold]\n[dim]{row.package_a} · {row.resource_a}[/dim]",
             f"[bold]{row.column_b}[/bold]\n[dim]{row.package_b} · {row.resource_b}[/dim]",
             str(row.shared),
+            rows_check(row.verdict, row.kappa, row.evidence_a, row.evidence_b),
         )
     if table.row_count:
         out.print(table)
@@ -108,11 +123,16 @@ def cmd_run(args) -> int:
     progress = not args.no_progress and sys.stderr.isatty()
     parameters = {"min_avg_length": args.min_avg_length, "max_rows": args.max_rows, "idf": args.idf,
                   "min_distinct": args.min_distinct, "min_df": args.min_df, "max_df_fraction": args.max_df_fraction,
-                  "max_df_floor": args.max_df_floor}
+                  "max_df_floor": args.max_df_floor, "check_min_score": args.check_min_score,
+                  "check_units": args.check_units}
     profiles = profile_columns(files, min_avg_length=args.min_avg_length, max_rows=args.max_rows, progress=progress)
     out.print(f"{len(profiles)} column(s) passed the length filter")
     joins = find_joins(profiles, idf=args.idf, min_distinct=args.min_distinct, min_df=args.min_df,
                        max_df_fraction=args.max_df_fraction, max_df_floor=args.max_df_floor, progress=progress)
+    joins = check_joins(profiles, joins, files, min_score=args.check_min_score, max_units=args.check_units,
+                        max_rows=args.max_rows, progress=progress)
+    verdicts = joins["verdict"].value_counts()
+    out.print("Checked by matched rows: " + ", ".join(f"{n} {v}" for v, n in verdicts.items()))
 
     write_results(args.results, columns=columns_frame(profiles), joins=joins, packages=selection.packages, manifest={
         "data_folder": str(args.data),
@@ -176,9 +196,11 @@ def cmd_show(args) -> int:
     table.add_column("Column", style="bold")
     table.add_column("Dataset", style="dim", max_width=34, overflow="ellipsis")
     table.add_column("Shared", justify="right")
+    table.add_column("Rows", max_width=34, overflow="fold")
     table.add_column("Sample values", max_width=52, overflow="fold")
     for row in joins.head(args.top or None).itertuples(index=False):
         table.add_row(f"{row.score:.3f}", row.column, f"{row.package} · {row.resource}", str(row.shared),
+                      rows_check(row.verdict, row.kappa, row.evidence_here, row.evidence_there),
                       " [dim]·[/dim] ".join(list(row.samples)[:3]) or "[dim]—[/dim]")
     out.print(table if table.row_count else "[dim]No joinable columns found.[/dim]")
     return 0
@@ -230,6 +252,11 @@ def build_parser() -> argparse.ArgumentParser:
                        help="...and in at most this fraction of columns (default: 0.005)")
     group.add_argument("--max-df-floor", type=int, default=5, help="...but never fewer than N columns (default: 5)")
     group.add_argument("--max-rows", type=int, help="read at most N rows per CSV")
+    group.add_argument("--check-min-score", type=float, default=0.3,
+                       help="check joins scoring at least this against their matched rows; above 1 skips the check "
+                            "(default: 0.3)")
+    group.add_argument("--check-units", type=int, default=500,
+                       help="compare at most N matched values per join (default: 500)")
     p.set_defaults(func=cmd_run)
 
     p = commands.add_parser("show", parents=[results], help="show the columns that join with one column")

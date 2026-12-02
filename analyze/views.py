@@ -29,14 +29,19 @@ def join_table(results: Results) -> pd.DataFrame:
 
 def joins_of(results: Results, column_id: int) -> pd.DataFrame:
     """The columns that join with one column, best first: each other column's row
-    from ``columns`` plus ``shared``, ``score``, ``jaccard`` and ``contained``
-    (the share of the chosen column's values found in the other column)."""
+    from ``columns`` plus ``shared``, ``score``, ``jaccard``, ``contained``
+    (the share of the chosen column's values found in the other column), and the
+    matched-row check: ``verdict``, ``kappa``, ``support``, and ``evidence_here`` /
+    ``evidence_there`` (the agreeing columns in the chosen column's file and the other's)."""
     joins = results.joins
     as_a, as_b = joins[joins["id_a"] == column_id], joins[joins["id_b"] == column_id]
     matches = pd.concat([
-        as_a.rename(columns={"id_b": "id", "containment_a_in_b": "contained"}),
-        as_b.rename(columns={"id_a": "id", "containment_b_in_a": "contained"}),
-    ])[["id", "contained", "shared", "jaccard", "score"]]
+        as_a.rename(columns={"id_b": "id", "containment_a_in_b": "contained",
+                             "evidence_a": "evidence_here", "evidence_b": "evidence_there"}),
+        as_b.rename(columns={"id_a": "id", "containment_b_in_a": "contained",
+                             "evidence_b": "evidence_here", "evidence_a": "evidence_there"}),
+    ])[["id", "contained", "shared", "jaccard", "score", "verdict", "kappa", "support", "evidence_here",
+        "evidence_there"]]
     others = matches.merge(results.columns, on="id")
     return others.sort_values("score", ascending=False, kind="stable", ignore_index=True)
 

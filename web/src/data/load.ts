@@ -134,18 +134,30 @@ function attachJoins(columns: Column[], joinRows: JoinRow[]) {
     if (row.score < MIN_SCORE) break;
     const a = columns[row.id_a];
     const b = columns[row.id_b];
-    a.joins.push(joinTo(b, row.containment_a_in_b, row.containment_b_in_a, row));
-    b.joins.push(joinTo(a, row.containment_b_in_a, row.containment_a_in_b, row));
+    a.joins.push(joinTo(b, row, 'a'));
+    b.joins.push(joinTo(a, row, 'b'));
   }
 }
 
-function joinTo(
-  other: Column,
-  contained: number,
-  contains: number,
-  { shared, score }: JoinRow,
-): Join {
-  return { other, contained, contains, shared, score };
+/** A join seen from the column on one `side` of its row. */
+function joinTo(other: Column, row: JoinRow, side: 'a' | 'b'): Join {
+  const [contained, contains] =
+    side === 'a'
+      ? [row.containment_a_in_b, row.containment_b_in_a]
+      : [row.containment_b_in_a, row.containment_a_in_b];
+  const [here, there] =
+    side === 'a' ? [row.evidence_a, row.evidence_b] : [row.evidence_b, row.evidence_a];
+  const rows = row.verdict
+    ? {
+        verdict: row.verdict,
+        kappa: row.kappa ?? undefined,
+        support: row.support ?? 0,
+        here: here ?? undefined,
+        there: there ?? undefined,
+      }
+    : undefined;
+  const { shared, score } = row;
+  return { other, contained, contains, shared, containment: row.containment ?? score, score, rows };
 }
 
 function joinsAnotherDataset(column: Column) {

@@ -2,7 +2,8 @@
 
     <results>/
       columns.parquet    one row per profiled column; id is the row number
-      joins.parquet      one row per scored pair of columns (see joins.py), best first
+      joins.parquet      one row per scored pair of columns (see joins.py), best first,
+                         with what their matched rows say (see agreement.py)
       datasets.parquet   one row per selected package: topics, civic issues, description (see datasets.py)
       manifest.json      written last: selection, parameters, package versions, counts
 
@@ -22,7 +23,7 @@ import pandas as pd
 
 from datasets import write_datasets
 
-FORMAT_VERSION = 2
+FORMAT_VERSION = 3
 MANIFEST = "manifest.json"
 COLUMNS = "columns.parquet"
 JOINS = "joins.parquet"

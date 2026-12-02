@@ -200,12 +200,12 @@ export default function About() {
                 Column A
               </code>
             </Item>
-            <Item label="Overall Score">
+            <Item label="Containment Score">
               Takes the higher of the two directional containment ratios:
               <br />
-              <code aria-label="Overall score formula: Maximum value of Containment A to B or Containment B to A">
-                Overall Score = Maximum of (Containment A to B, Containment B to
-                A)
+              <code aria-label="Containment score formula: Maximum value of Containment A to B or Containment B to A">
+                Containment Score = Maximum of (Containment A to B, Containment
+                B to A)
               </code>
             </Item>
           </List>
@@ -215,6 +215,40 @@ export default function About() {
             relationships stand out—such as a list of 20 neighborhood parks
             whose names are entirely contained within a larger city-wide
             inventory of 1,000 parks.
+          </P>
+        </Subsection>
+
+        <Subsection>
+          <H3>Checking Matched Rows</H3>
+          <P>
+            Shared values alone can be a coincidence: two lists of row numbers
+            overlap without describing the same things. So each join is also
+            checked against the rows it matches. If the columns really hold the
+            same thing, the matched rows should agree on some other column too:
+            rows matched on a neighbourhood name also share its number, and a
+            bike rack matched to its record by ID shares its address.
+          </P>
+          <List>
+            <Item label="Agreement">
+              For up to 500 shared values, the first row holding each value is
+              taken from both datasets, and every other pair of columns with
+              overlapping values is compared. Agreement is measured beyond what
+              chance would give (Cohen's kappa), and the best pair counts.
+              Columns that copy the joined column, such as the year of a date,
+              are left out.
+            </Item>
+            <Item label="Overall Score">
+              The containment score, adjusted by that agreement (from 0 to 1;
+              0.5 when no columns could be compared):
+              <br />
+              <code aria-label="Overall score formula: containment times one plus agreement, divided by two">
+                Overall Score = Containment × (1 + Agreement) ÷ 2
+              </code>
+            </Item>
+          </List>
+          <P>
+            A join whose rows agree keeps its full containment; one whose rows
+            agree only by chance keeps half of it.
           </P>
         </Subsection>
 
