@@ -1,6 +1,6 @@
 {
-  "format_version": 2,
-  "created_at": "2026-09-27T15:15:30+00:00",
+  "format_version": 3,
+  "created_at": "2026-12-02T09:38:52+00:00",
   "data_folder": "../download/data",
   "selection": {
     "owners": null,
@@ -15,7 +15,9 @@
     "min_distinct": 8,
     "min_df": 2,
     "max_df_fraction": 0.005,
-    "max_df_floor": 5
+    "max_df_floor": 5,
+    "check_min_score": 0.3,
+    "check_units": 500
   },
   "packages": [
     {
